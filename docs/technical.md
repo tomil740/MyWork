@@ -1,0 +1,129 @@
+# Technical
+
+## Stack
+
+- React 18, TypeScript, Vite 7 (`npm run dev`, `npm run build`, `npm run lint`)
+- Firebase JS SDK 11: Auth (email and password) and Firestore. No Cloud Functions, no Storage.
+- State: Redux Toolkit (auth, all-time statistics) **and** Recoil (live week, user cache). Both are in use.
+- UI: MUI (spinner, snackbar), react-select, CSS modules, light/dark theme in `src/core/theme`.
+- date-fns for all week and date math.
+
+Firebase config comes from `.env` (`VITE_FIREBASE_*`, git-ignored). These values are bundled into the client and are public by design; access control relies on Firestore security rules, not on hiding them.
+
+## Layout
+
+```
+src/
+  core/          router (createBrowserRouter), root layout, theme
+  data/
+    firebaseConfig.ts          initializes app, exports db and auth
+    remote/                    Firestore and Auth access (the only place that talks to Firebase, except TopBar)
+    local/loadArchiveStat.tsx  localStorage cache for all-time stats
+  domain/
+    models/      plain types
+    usecase/     hooks that call data/ and shape results
+    states/      Redux store + slices, Recoil atoms
+    util/        week ranges, date conversion, sums
+  presenation/   pages and components (folder name is misspelled; keep it unless doing a planned rename)
+```
+
+Flow: page component, then use-case hook, then `data/remote/*Dao`, then Firestore.
+
+## Firestore data model
+
+This is the contract with the production data. Treat it as fixed.
+
+### `DailyDeclaries/{uid}_{YYYY-MM-DD}`
+
+| Field | Type | Notes |
+| --- | --- | --- |
+| `uid` | string | Owner id (see "User identity" below) |
+| `date` | Timestamp | `new Date("YYYY-MM-DD")`, which is **UTC midnight** of that date |
+| `general` | number | hours, 0.1 steps |
+| `work` | number | hours, 0.1 steps |
+
+- Written by `setDailyDeclaration` with `setDoc` (full overwrite, no merge). One document per user per date, so saving a day again replaces it.
+- Read by queries on `uid ==` plus a `date` range, ordered by `date desc`. This needs a composite index (`uid` ascending, `date` descending) that exists only in the Firebase console, not in this repo.
+
+### `users/{firebaseAuthUid}`
+
+| Field | Type | Notes |
+| --- | --- | --- |
+| `name` | string | Display name |
+| `uid` | string | Firebase Auth uid |
+| `theUid` | string | Optional override, `""` on register |
+
+### User identity
+
+`getUid(user)` returns `user.theUid || user.uid`. All declaration reads and writes use this value. Setting `theUid` on a user document makes that login read and write another uid's data (useful to move to a new login while keeping history). Never drop this fallback.
+
+### Client-side caches (localStorage)
+
+| Key | Content | Lifetime |
+| --- | --- | --- |
+| `authState` | logged-in user doc + `syncedAt` | until logout; refreshed from Firestore every 24h by `TopBar` |
+| `user-archive-stat` | all-time totals up to last Saturday | recomputed when stale or uid changes; cleared on logout |
+| `liveweekstate` | last viewed live week | overwritten on each Live View load |
+| `weekssums`, `usersCacheState` | Recoil persisted state | `usersCacheState` never expires |
+
+Caches are disposable. Firestore is the only source of truth.
+
+## Data safety rules
+
+Production Firestore holds the full history and the free plan has no managed backups. Any change must follow these rules:
+
+1. **Back up before any change that writes or reads data differently.** Export both collections to JSON first (see "Backup" below).
+2. **Do not change the document id format** (`{uid}_{YYYY-MM-DD}`) or the `date` storage format. Old documents would stop being overwritten and duplicates would appear for the same day.
+3. **Do not rename collections or fields.** Add new fields as optional and make readers tolerate their absence.
+4. **Do not switch `setDoc` to a different id scheme or to `addDoc`.** If new fields are added, use `setDoc(..., { merge: true })` or write every field, so older fields are not lost.
+5. **Migrations** must be one-off scripts, idempotent, tested on an exported copy first, and must never delete source documents in the same step.
+6. **Keep `getUid` semantics** (`theUid || uid`).
+7. **Treat security rules as part of the data contract.** Deploying a rules change can lock you out of the data. Test it before deploying.
+
+### Backup
+
+On the Spark (free) plan, managed Firestore export (`gcloud firestore export`) and scheduled backups are **not available** (they need the Blaze plan). Options that work on Spark:
+- A small Node script using `firebase-admin` with a service account key that dumps `DailyDeclaries` and `users` to JSON. Reads count against the daily quota (the whole dataset is roughly one document per day, so it is cheap).
+- An in-app "export JSON" button that runs the existing `getDeclarationsUntil(new Date(), uid)` query.
+
+Neither exists yet.
+
+## Firebase free plan (Spark) limits to keep in mind
+
+Approximate daily or monthly limits; check the Firebase pricing page for current numbers.
+
+| Area | Limit | Impact here |
+| --- | --- | --- |
+| Firestore reads | 50K per day | A full all-time recompute reads every declaration (one per day of history). It runs once per week per device or after logout and login. Fine for years of data. |
+| Firestore writes | 20K per day | One write per day save. Not a concern. |
+| Firestore storage | 1 GiB | Not a concern. |
+| Backups and PITR | not available | See "Backup" above. |
+| Hosting | about 10 GB storage, 360 MB/day transfer | Not a concern for a personal SPA. |
+| Cloud Functions | not available on Spark | All logic must stay client-side, or the plan must change. |
+| Auth (email/password) | effectively unlimited for this use | |
+
+When a quota is exceeded, Firestore returns errors until the quota resets (midnight Pacific time). It does not bill you or delete data.
+
+## Hosting and deployment
+
+There is **no `firebase.json` or `.firebaserc` in the repo** and the Firebase CLI is not installed locally, so the deploy setup lives outside the codebase. Things to know when setting it up:
+
+- Build with `npm run build`, output goes to `dist/`.
+- This is a client-side routed SPA. Hosting needs a rewrite of `**` to `/index.html`, or deep links like `/LiveView/...` return 404 on refresh.
+- Firestore security rules and the composite index should be committed (`firestore.rules`, `firestore.indexes.json`) so they are versioned with the code. They currently exist only in the console.
+
+## Known issues and quirks
+
+Recorded as found; not fixed yet.
+
+- **Logout does not sign out of Firebase.** `TopBar` dispatches `clearAuth()` only. `useAuth().logout` (which calls `signOut`) is not used. Auth state is driven by localStorage, not `onAuthStateChanged`.
+- **Timezone dependency.** Dates are stored at UTC midnight and turned back into local dates on read. This works in UTC+ zones (Israel) but would show dates shifted by one day in UTC- zones.
+- **Two "Daily Average" definitions.** The weeks list divides by declared days; the Live View summary divides by all days shown, including unsaved ones.
+- **Saving a day with 0/0 creates a document**, which then counts as a declared day in the "average work day".
+- **All-time start date bug.** In `syncStatisticsCore`, the check `archiveDeclarations.length - 1 > 0` means a history of exactly one document falls back to `untilDate` as the start.
+- **Optimistic edit without rollback.** If a save fails, the Live View keeps showing the new value.
+- **Pagination never ends.** `hasMore` is always `true`; "Get More..." keeps producing empty weeks before the first record.
+- **Open registration.** Anyone with the URL can register; whether they can read other data depends on the (unversioned) security rules.
+- `TopBar` reads Firestore directly, bypassing `data/remote`.
+- Leftovers: `fetchDistributers` and `getDailyDeclarePage` (unused, and the latter queries all users' documents), the `latest` npm dependency, a `console.error` debug line in `getDeclarationsUntil`.
+- Recoil is no longer maintained. Consolidating on Redux is a reasonable future cleanup.
