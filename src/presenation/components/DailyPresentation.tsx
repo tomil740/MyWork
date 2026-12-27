@@ -3,6 +3,12 @@ import Select from "react-select";
 import styles from "../style/DailyPresentation.module.css";
 import type { DailyDeclare } from "../../domain/models/DailyDeclare";
 import classNames from "classnames";
+import {
+  DECLARE_TYPES,
+  DECLARE_TYPE_LABELS,
+  type DeclareType,
+} from "../../domain/models/DeclareType";
+import { getDayTotal, toHours } from "../../domain/util/declareValues";
 
 interface Props {
   daily: DailyDeclare;
@@ -34,15 +40,15 @@ const DailyPresentation: React.FC<Props> = ({
     setIsEdit((prev) => !prev);
   };
 
-  const handleChange = (key: "general" | "work", value: number) => {
+  const handleChange = (key: DeclareType, value: number) => {
     const rounded = parseFloat(value.toFixed(2));
     setLocalDaily((prev) => ({ ...prev, [key]: rounded }));
   };
-  const increase = (key: "general" | "work") =>
-    handleChange(key, localDaily[key] + 0.1);
+  const increase = (key: DeclareType) =>
+    handleChange(key, toHours(localDaily[key]) + 0.1);
 
-  const decrease = (key: "general" | "work") =>
-    handleChange(key, Math.max(localDaily[key] - 0.1, 0));
+  const decrease = (key: DeclareType) =>
+    handleChange(key, Math.max(toHours(localDaily[key]) - 0.1, 0));
 
   const formatDate = (dateStr: string) => {
     const d = new Date(dateStr);
@@ -79,7 +85,7 @@ const DailyPresentation: React.FC<Props> = ({
   const getContainerBackgroundColor = () => {
     if (statVerage !== -1) {
       const progressPercentage =
-        ((daily.work + daily.general) / statVerage) * 100;
+        (getDayTotal(daily) / statVerage) * 100;
 
       if (progressPercentage >= 100) {
         return styles.progressSuccess; // ✅ not "progressSuccess"
@@ -109,14 +115,14 @@ const DailyPresentation: React.FC<Props> = ({
       <h3 className={styles.dateHeader}>{formatDate(daily.date)}</h3>
 
       <div className={styles.fieldsRow}>
-        {["general", "work"].map((key) => {
-          const value = localDaily[key as "general" | "work"];
+        {DECLARE_TYPES.map((key) => {
+          const value = toHours(localDaily[key]);
           return (
             <div className={styles.fieldBox} key={key}>
-              <div className={styles.fieldLabel}>{key}</div>
+              <div className={styles.fieldLabel}>{DECLARE_TYPE_LABELS[key]}</div>
               {isEdit ? (
                 <div className={styles.amountPicker}>
-                  <button onClick={() => decrease(key as "general" | "work")}>
+                  <button onClick={() => decrease(key)}>
                     -
                   </button>
                   <Select
@@ -124,13 +130,13 @@ const DailyPresentation: React.FC<Props> = ({
                     value={{ value, label: value.toString() }}
                     onChange={(selected) =>
                       handleChange(
-                        key as "general" | "work",
+                        key,
                         selected?.value || 0
                       )
                     }
                     classNamePrefix="amount-picker"
                   />
-                  <button onClick={() => increase(key as "general" | "work")}>
+                  <button onClick={() => increase(key)}>
                     +
                   </button>
                 </div>

@@ -4,6 +4,7 @@ import { getWeekDeclarations } from "../../data/remote/DeclariesRemoteDao";
 import type { DailyDeclare } from "../models/DailyDeclare";
 import { createEmptyDeclare } from "../util/createEmptyDeclare";
 import { castToDate } from "../util/DateUtils";
+import { getDeclareValues } from "../util/declareValues";
 
 export function useGetWeekDeclarations() {
   const [loading, setLoading] = useState(false);
@@ -35,8 +36,7 @@ export function useGetWeekDeclarations() {
           }
           resultList.push({
             date: formatISO(itemDate, { representation: "date" }),
-            general: item.general,
-            work: item.work,
+            ...getDeclareValues(item),
           });
           current = addDays(itemDate, 1);
         }

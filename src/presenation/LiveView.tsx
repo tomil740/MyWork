@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useRecoilState } from "recoil";
 import { getWeekRange } from "../domain/util/getCurrentWeekRange";
 import WeekSummary from "./components/WeekSummary";
@@ -16,12 +16,25 @@ import { castToDate } from "../domain/util/DateUtils";
 import { useDispatch, useSelector } from "react-redux";
 import type { RootState } from "../domain/states/Store";
 import { getUid } from "../domain/util/getUid";
+import { DECLARE_TYPES } from "../domain/models/DeclareType";
+import { normalizeDeclare } from "../domain/util/declareValues";
 
 export default function LiveView() {
   const statistics = useSelector((s: RootState) => s.statistics.average);
   const dispatch = useDispatch();
 
   const [dailyDeclares, setDailyDeclares] = useRecoilState(LiveWeekState);
+
+  // Already-complete items keep their reference: DailyPresentation detects edits by reference.
+  const weekDays = useMemo(
+    () =>
+      (Array.isArray(dailyDeclares) ? dailyDeclares : []).map((d) =>
+        DECLARE_TYPES.every((type) => Number.isFinite(d[type]))
+          ? d
+          : normalizeDeclare(d)
+      ),
+    [dailyDeclares]
+  );
 
   const authUser = useSelector((state: RootState) => state.auth);
 
@@ -136,10 +149,10 @@ export default function LiveView() {
         />
       )}
 
-      <WeekSummary stats={getWeekSum(new Date(), dailyDeclares || [])} />
+      <WeekSummary stats={getWeekSum(new Date(), weekDays)} />
 
       <div className={styles.dailyList}>
-        {dailyDeclares?.map((ele: DailyDeclare) => (
+        {weekDays.map((ele: DailyDeclare) => (
           <DailyPresentation
             daily={ele}
             onUpdate={handleUpdate}

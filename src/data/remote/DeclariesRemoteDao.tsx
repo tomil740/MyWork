@@ -9,6 +9,7 @@ import { Timestamp, doc, setDoc } from "firebase/firestore";
 import type { DailyDeclareDto } from "./dtoModels/DailyDeclareDto";
 import { db } from "../firebaseConfig";
 import { castToDate } from '../../domain/util/DateUtils';
+import { toHours } from '../../domain/util/declareValues';
 
 const dailyDeclariesRef = collection(db, "DailyDeclaries");
 
@@ -68,10 +69,20 @@ export async function setDailyDeclaration(declare: DailyDeclareDto): Promise<voi
     const docId = `${declare.uid}_${declare.date}`; // ISO date recommended here
     const docRef = doc(dailyDeclariesRef, docId);
 
-    await setDoc(docRef, {
-      ...declare,
+    const data: Record<string, unknown> = {
+      uid: declare.uid,
       date: Timestamp.fromDate(new Date(declare.date)), // Convert from ISO string
-    });
+      general: toHours(declare.general),
+      work: toHours(declare.work),
+    };
+    // Written only when > 0 so saves still pass rules that allow just the original four keys.
+    // Full overwrite (no merge), so an omitted field means 0.
+    const learning = toHours(declare.learning);
+    const evaluation = toHours(declare.evaluation);
+    if (learning > 0) data.learning = learning;
+    if (evaluation > 0) data.evaluation = evaluation;
+
+    await setDoc(docRef, data);
   } catch (error) {
     console.error("Error setting declaration:", error);
     throw new Error("Could not save declaration");

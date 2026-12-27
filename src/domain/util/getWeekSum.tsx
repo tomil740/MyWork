@@ -1,5 +1,6 @@
 import type { DailyDeclare } from "../models/DailyDeclare";
 import type { WeekStats } from "../models/WeekStats";
+import { getDayTotal } from "./declareValues";
 
 export function getWeekSum(startDate:Date,dailyDeclares: DailyDeclare[]): WeekStats {
 
@@ -25,7 +26,7 @@ export function getWeekSum(startDate:Date,dailyDeclares: DailyDeclare[]): WeekSt
   const weekStart = sorted[0].date;
 
   const weekSum = dailyDeclares.reduce(
-    (sum, item) => sum + item.work + item.general,
+    (sum, item) => sum + getDayTotal(item),
     0
   );
 

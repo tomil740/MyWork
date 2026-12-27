@@ -9,9 +9,9 @@ import {
   saveArchiveStat,
 } from "../../data/local/loadArchiveStat";
 import type { ArchiveStat } from "../models/ArchiveStat";
-import type { DailyDeclare } from "../models/DailyDeclare";
 import { subDays } from "date-fns";
 import { castToDate, isSameDate, toDateOnlyISOString } from "../util/DateUtils";
+import { getDayTotal, normalizeDeclare } from "../util/declareValues";
 
 export async function syncStatisticsCore(uid:string): Promise<{
   data?: FinalStatistics;
@@ -60,21 +60,30 @@ export async function syncStatisticsCore(uid:string): Promise<{
 
 
       const untilDateStr = toDateOnlyISOString(untilDate);
+      const normalizedArchive = archiveDeclarations.map(normalizeDeclare);
 
       const calculatedArchive: ArchiveStat = {
         untilDate: untilDateStr,
         startDate: firstDecalreDate,
         declarationDates: archiveDeclarations.length,
-        daySum: archiveDeclarations.reduce(
-          (sum: number, d: DailyDeclare) => sum + (d.general + d.work),
+        daySum: normalizedArchive.reduce(
+          (sum: number, d) => sum + getDayTotal(d),
           0
         ),
-        general: archiveDeclarations.reduce(
-          (sum: number, d: DailyDeclare) => sum + d.general,
+        general: normalizedArchive.reduce(
+          (sum: number, d) => sum + d.general,
           0
         ),
-        work: archiveDeclarations.reduce(
-          (sum: number, d: DailyDeclare) => sum + d.work,
+        work: normalizedArchive.reduce(
+          (sum: number, d) => sum + d.work,
+          0
+        ),
+        learning: normalizedArchive.reduce(
+          (sum: number, d) => sum + d.learning,
+          0
+        ),
+        evaluation: normalizedArchive.reduce(
+          (sum: number, d) => sum + d.evaluation,
           0
         ),
         uid:uid
@@ -93,7 +102,7 @@ export async function syncStatisticsCore(uid:string): Promise<{
     );
 
     const currentSum = currentWeekDeclarations.reduce(
-      (sum, d) => sum + (d.general + d.work),
+      (sum, d) => sum + getDayTotal(d),
       0
     );
     const currentDays = currentWeekDeclarations.length;

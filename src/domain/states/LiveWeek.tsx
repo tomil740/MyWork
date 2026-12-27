@@ -1,4 +1,6 @@
 import { atom, DefaultValue } from "recoil";
+import type { DailyDeclare } from "../models/DailyDeclare";
+import { normalizeDeclare } from "../util/declareValues";
 
 const loadFromLocalStorage = (key: string) => {
   const data = localStorage.getItem(key);
@@ -9,9 +11,17 @@ const saveToLocalStorage = (key: string, value: any) => {
   localStorage.setItem(key, JSON.stringify(value));
 };
 
-export const LiveWeekState = atom({
+// Cached weeks may predate learning/evaluation.
+const loadLiveWeekFromLocalStorage = (): DailyDeclare[] => {
+  const data = loadFromLocalStorage("liveweekstate");
+  return Array.isArray(data)
+    ? data.map((item: DailyDeclare) => normalizeDeclare(item))
+    : [];
+};
+
+export const LiveWeekState = atom<DailyDeclare[]>({
   key: "liveweekstate",
-  default: loadFromLocalStorage("liveweekstate"),
+  default: loadLiveWeekFromLocalStorage(),
   effects: [
     ({ onSet }) => {
       onSet((newValue) => {

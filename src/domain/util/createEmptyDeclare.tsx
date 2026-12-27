@@ -5,5 +5,7 @@ export  function createEmptyDeclare(date: string): DailyDeclare {
     date,
     general: 0,
     work: 0,
+    learning: 0,
+    evaluation: 0,
   };
 }

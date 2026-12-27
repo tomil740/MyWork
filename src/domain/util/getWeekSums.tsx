@@ -3,6 +3,7 @@ import type { DailyDeclare } from "../models/DailyDeclare";
 import type { WeekStats } from "../models/WeekStats";
 import { castToDate } from "./DateUtils";
 import type { WeeksRange } from "../models/WeeksRange";
+import { getDayTotal } from "./declareValues";
 
 export function getWeeksSum(
   dailyDeclareList: DailyDeclare[],
@@ -49,7 +50,7 @@ export function getWeeksSum(
     };
     if (matchedData.length > 0) {
       const weekSum = matchedData.reduce(
-        (total, current) => total + current.general + current.work,
+        (total, current) => total + getDayTotal(current),
         0
       );
       const averagePerDay = weekSum / matchedData.length;

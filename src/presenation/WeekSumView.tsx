@@ -12,6 +12,7 @@ import { useDispatch, useSelector } from "react-redux";
 import type { RootState } from "../domain/states/Store"; 
 import UnauthorizedReportsMessage from "./components/UnauthorizedReportsMessage";
 import { getUid } from "../domain/util/getUid";
+import { normalizeDeclare } from "../domain/util/declareValues";
 
 export function WeekSumView() {
   const statistics = useSelector((s: RootState) => s.statistics.average);
@@ -82,7 +83,7 @@ export function WeekSumView() {
     const res = await loadNextPage(currentRange, getUid(authUser) ?? "");
     let theRes: DailyDeclare[] = [];
     if (res != null) {
-      theRes = res;
+      theRes = res.map(normalizeDeclare);
     }
     const a = getWeeksSum(theRes, currentRange);
 
