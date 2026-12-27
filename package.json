@@ -5,6 +5,9 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "dev:emulator": "vite --mode emulator",
+    "emulators": "firebase emulators:start --config emulator/firebase.json --project demo-mywork",
+    "emulators:strict": "firebase emulators:start --config emulator/firebase.strict.json --project demo-mywork",
     "build": "tsc -b && vite build",
     "lint": "eslint .",
     "preview": "vite preview"
