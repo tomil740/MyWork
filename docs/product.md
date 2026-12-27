@@ -2,16 +2,19 @@
 
 ## Purpose
 
-A personal productivity time tracker for one user (the owner). Each day you record how many productive hours you spent, split into two types. The app then shows how you are doing per week and across all time, so you can compare a day or a week against your own average.
+A personal productivity time tracker for one user (the owner). Each day you record how many productive hours you spent, split into four types. The app then shows how you are doing per week and across all time, so you can compare a day or a week against your own average.
 
 It is not a multi-user product. Registration exists, but the app is intended for personal use only.
 
 ## Core concepts
 
-- **Daily declaration**: one record per calendar date with two values, in hours (0.1 granularity):
-  - **general**: productive time that is not work (learning, side projects, etc.)
+- **Daily declaration**: one record per calendar date with four values, in hours (0.1 granularity):
+  - **general**: productive time that is not work (side projects, etc.)
   - **work**: productive work time
-- **Day total**: `general + work`.
+  - **learning**: study time (new; tracked from December 2026)
+  - **evaluation**: evaluation time (new; tracked from December 2026)
+- Older records only have `general` and `work`; a missing value counts as 0. Old records are never rewritten in bulk.
+- **Day total**: `general + work + learning + evaluation` (for old records this is still `general + work`).
 - **Week**: Sunday to Saturday.
 - **Declared day**: a date that has a saved record in the database (even if both values are 0). Dates that were never saved count as zero but are not "declared".
 
@@ -22,9 +25,10 @@ It is not a multi-user product. Registration exists, but the app is intended for
 | `/` | Weeks summary | All-time statistics header, then a list of week cards (newest first), about 6 weeks per page, with a "Get More..." button for older weeks. Clicking a week opens it in the Live View. Guests see a "please log in" message. |
 | `/LiveView` | Live week (current) | Every day of the current week. Each day can be edited (pencil, then save icon) with +/- 0.1 buttons or a 1 to 11 picker per type. A week summary card sits on top. |
 | `/LiveView/:WeekDate` | Live week (any week) | Same as above for the week containing `WeekDate`. Past weeks are editable too. |
+| `/Stats` | Stats (read only) | Loads all your declarations once (a "Refresh" button reloads them) and slices them locally by date range, type and grouping (day, week or month). Shows summary cards, a per-type breakdown, and one row per period with a bar. Guests see a "please log in" message. |
 | `/Login`, `/Register` | Auth | Email and password via Firebase Auth. |
 
-The top bar shows the user name; tap once to reveal "Logout", tap again within 1 second to log out.
+When logged in, the top bar shows links to **Weeks** (`/`), **This week** (`/LiveView`) and **Stats** (`/Stats`), and the user name; tap the name once to reveal "Logout", tap again within 1 second to log out.
 
 ## Numbers and how they are defined
 
@@ -46,6 +50,18 @@ These are the definitions the code currently uses. Changing any of them is a pro
 - 100% or more: success
 - 50% to 99%: warning
 - below 50%: danger
+
+All of the above use the day total over all four types.
+
+**Stats screen** (`/Stats`). Days are local calendar dates; weeks run Sunday to Saturday. The range is inclusive and its end is clamped to today. Only the selected types count toward totals.
+- Range presets: *This week* (Sunday to today), *Last 7 days* (today and the 6 days before), *Last 4 weeks* (Sunday three weeks ago to today; default), *This month*, *Last 3 months* (first day of the month two months ago to today), *This year*, *All time* (first declaration to today), or custom from/to dates.
+- *Total hours* = sum of selected types over declarations in the range.
+- *Calendar days* = days in the range. *Declared days* = declarations in the range (whatever their values or the selected types).
+- *Average per calendar day* = total ÷ calendar days. *Average per declared day* = total ÷ declared days. *Average per week* = average per calendar day × 7.
+- *Best day* = the date with the highest total (latest date on a tie); none if every day is 0.
+- *Per-type totals* with *share* = type total ÷ total.
+- *Rows*: one per day, week or month in the range, newest first, including empty periods. Each shows per-type totals, total, declared days, and average per calendar day. Periods cut by the range edges only count the days inside the range. The bar is proportional to the largest row total.
+- Totals and averages show 2 decimals, shares 1 decimal; averages divide the rounded total.
 
 ## Non-goals (current)
 

@@ -20,10 +20,11 @@ src/
     remote/                    Firestore and Auth access (the only place that talks to Firebase, except TopBar)
     local/loadArchiveStat.tsx  localStorage cache for all-time stats
   domain/
-    models/      plain types
+    models/      plain types (DeclareType.tsx: DECLARE_TYPES, the single list of value types)
     usecase/     hooks that call data/ and shape results
     states/      Redux store + slices, Recoil atoms
-    util/        week ranges, date conversion, sums
+    util/        week ranges, date conversion, sums, declareValues (normalize, day total),
+                 statsAggregation (pure Stats math, no React or Firebase)
   presenation/   pages and components (folder name is misspelled; keep it unless doing a planned rename)
 ```
 
@@ -41,9 +42,13 @@ This is the contract with the production data. Treat it as fixed.
 | `date` | Timestamp | `new Date("YYYY-MM-DD")`, which is **UTC midnight** of that date |
 | `general` | number | hours, 0.1 steps |
 | `work` | number | hours, 0.1 steps |
+| `learning` | number, optional | hours; absent on all documents saved before December 2026 |
+| `evaluation` | number, optional | hours; absent on all documents saved before December 2026 |
 
 - Written by `setDailyDeclaration` with `setDoc` (full overwrite, no merge). One document per user per date, so saving a day again replaces it.
-- Read by queries on `uid ==` plus a `date` range, ordered by `date desc`. This needs a composite index (`uid` ascending, `date` descending) that exists only in the Firebase console, not in this repo.
+- **Write rule:** `uid`, `date`, `general`, `work` are always written; `learning` and `evaluation` only when greater than 0, otherwise omitted (omitted means 0). Saves that only use the old types therefore still pass security rules that allow just the original four keys. Saving a value above 0 for a new type needs rules that allow those keys.
+- **Read rule:** every reader treats a missing or non-numeric value as 0 (`normalizeDeclare`, `getDayTotal` in `domain/util/declareValues.tsx`). Day total = sum over `DECLARE_TYPES`.
+- Read by queries on `uid ==` plus a `date` range (or no range, for Stats), ordered by `date desc`. This needs a composite index (`uid` ascending, `date` descending) that exists only in the Firebase console, not in this repo.
 
 ### `users/{firebaseAuthUid}`
 
@@ -62,8 +67,8 @@ This is the contract with the production data. Treat it as fixed.
 | Key | Content | Lifetime |
 | --- | --- | --- |
 | `authState` | logged-in user doc + `syncedAt` | until logout; refreshed from Firestore every 24h by `TopBar` |
-| `user-archive-stat` | all-time totals up to last Saturday | recomputed when stale or uid changes; cleared on logout |
-| `liveweekstate` | last viewed live week | overwritten on each Live View load |
+| `user-archive-stat` | all-time totals up to last Saturday (`learning`/`evaluation` sums optional, so older caches stay valid) | recomputed when stale or uid changes; cleared on logout |
+| `liveweekstate` | last viewed live week (normalized on load, since old caches lack the new types) | overwritten on each Live View load |
 | `weekssums`, `usersCacheState` | Recoil persisted state | `usersCacheState` never expires |
 
 Caches are disposable. Firestore is the only source of truth.
@@ -94,7 +99,7 @@ Approximate daily or monthly limits; check the Firebase pricing page for current
 
 | Area | Limit | Impact here |
 | --- | --- | --- |
-| Firestore reads | 50K per day | A full all-time recompute reads every declaration (one per day of history). It runs once per week per device or after logout and login. Fine for years of data. |
+| Firestore reads | 50K per day | A full all-time recompute reads every declaration (one per day of history). It runs once per week per device or after logout and login. The Stats screen also reads every declaration, once per visit and once per "Refresh" (about 365 reads per visit per year of history). Fine for years of data. |
 | Firestore writes | 20K per day | One write per day save. Not a concern. |
 | Firestore storage | 1 GiB | Not a concern. |
 | Backups and PITR | not available | See "Backup" above. |
@@ -103,6 +108,17 @@ Approximate daily or monthly limits; check the Firebase pricing page for current
 | Auth (email/password) | effectively unlimited for this use | |
 
 When a quota is exceeded, Firestore returns errors until the quota resets (midnight Pacific time). It does not bill you or delete data.
+
+## Local emulator workflow
+
+`emulator/` holds a Firebase emulator config (auth on 9099, Firestore on 8080, project `demo-mywork`) and a seed script. Nothing in it touches production.
+
+1. Put Node 22, JDK 25+ and firebase-tools on `PATH`.
+2. `npm run emulators` (open rules), or `npm run emulators:strict` (rules that only allow `uid`, `date`, `general`, `work`, to check the write rule).
+3. `python3 emulator/seed.py` seeds old-format data and prints the expected all-time numbers.
+4. `npm run dev:emulator` runs the app against the emulators (`.env.emulator` switches `firebaseConfig.ts` to them; production builds never connect).
+
+Seeded users (password `test1234`): `tom@test.dev` (120 old-format days), `alias@test.dev` (`theUid` points to Tom), `other@test.dev` (separate data).
 
 ## Hosting and deployment
 
