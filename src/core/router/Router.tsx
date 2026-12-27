@@ -4,6 +4,7 @@ import { WeekSumView } from "../../presenation/WeekSumView";
 import LoginPage from "../../presenation/LoginPage";
 import RegisterPage from "../../presenation/RegisterPage";
 import RootLayout from "./RootLayout";
+import StatsView from "../../presenation/StatsView";
 
 export const router = createBrowserRouter([
   {
@@ -14,13 +15,18 @@ export const router = createBrowserRouter([
         index: true,
         element: <WeekSumView />,
       },
+      // Distinct keys so the top bar "This week" link remounts (and reloads) LiveView from a past week.
       {
         path: "/LiveView",
-        element: <LiveView />,
+        element: <LiveView key="current-week" />,
       },
       {
         path: "/LiveView/:WeekDate",
-        element: <LiveView />,
+        element: <LiveView key="any-week" />,
+      },
+      {
+        path: "/Stats",
+        element: <StatsView />,
       },
 
       {

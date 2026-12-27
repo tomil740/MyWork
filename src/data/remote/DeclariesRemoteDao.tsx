@@ -61,6 +61,24 @@ export async function getDeclarationsUntil(
   }
 }
 
+export async function getAllDeclarations(
+  uid: string
+): Promise<DailyDeclareDto[]> {
+  try {
+    const q = query(
+      dailyDeclariesRef,
+      orderBy("date", "desc"),
+      where("uid", "==", uid)
+    );
+
+    const snapshot = await getDocs(q);
+    return snapshot.docs.map((doc) => doc.data() as DailyDeclareDto);
+  } catch (error) {
+    console.error("Error fetching all declarations:", error);
+    throw new Error("Could not fetch declarations");
+  }
+}
+
 
 
 

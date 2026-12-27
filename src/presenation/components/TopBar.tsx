@@ -1,6 +1,9 @@
 import { useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import UserHeader from "./UserHeader";
+import ViewWeekIcon from "@mui/icons-material/ViewWeek";
+import TodayIcon from "@mui/icons-material/Today";
+import BarChartIcon from "@mui/icons-material/BarChart";
 import "../style/TopBar.css";
 import { doc, getDoc } from "firebase/firestore";
 import { db } from "../../data/firebaseConfig";
@@ -73,6 +76,23 @@ const TopBar = () => {
         </div>
       ) : (
         <>
+          <nav className="top-nav">
+            <ActionButton
+              icon={<ViewWeekIcon />}
+              label="Weeks"
+              onClick={() => handleNavigation("/")}
+            />
+            <ActionButton
+              icon={<TodayIcon />}
+              label="This week"
+              onClick={() => handleNavigation("/LiveView")}
+            />
+            <ActionButton
+              icon={<BarChartIcon />}
+              label="Stats"
+              onClick={() => handleNavigation("/Stats")}
+            />
+          </nav>
           <UserHeader
             userId={authUser.uid}
             onLogout={() => dispatch(clearAuth())}

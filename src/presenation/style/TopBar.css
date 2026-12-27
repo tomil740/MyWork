@@ -116,6 +116,12 @@
   font-size: 1.2rem; /* Ensures small size for icons */
 }
 
+.top-nav {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
 .guest-presentation {
   display: flex;
   align-items: center;
@@ -151,6 +157,13 @@
   .guest-message{
       visibility: hidden;
     }
+  .top-nav {
+    gap: 8px;
+  }
+  .top-nav .action-button-frame {
+    width: 48px;
+    height: 48px;
+  }
 }
 
 @keyframes spin {
