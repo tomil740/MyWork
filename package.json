@@ -9,6 +9,7 @@
     "emulators": "firebase emulators:start --config emulator/firebase.json --project demo-mywork",
     "emulators:strict": "firebase emulators:start --config emulator/firebase.strict.json --project demo-mywork",
     "build": "tsc -b && vite build",
+    "test": "node --test tests/*.test.mjs",
     "lint": "eslint .",
     "preview": "vite preview"
   },

@@ -19,6 +19,13 @@
   font-weight: 700;
 }
 
+.snapshotNote {
+  margin: 6px 0 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--color-on-surface-variant);
+}
+
 .button {
   padding: 10px 20px;
   background-color: var(--color-primary);

@@ -24,7 +24,7 @@ src/
     usecase/     hooks that call data/ and shape results
     states/      Redux store + slices, Recoil atoms
     util/        week ranges, date conversion, sums, declareValues (normalize, day total),
-                 statsAggregation (pure Stats math, no React or Firebase)
+                 statsAggregation / statsInsights (pure Stats math, no React or Firebase)
   presenation/   pages and components (folder name is misspelled; keep it unless doing a planned rename)
 ```
 
@@ -73,6 +73,10 @@ This is the contract with the production data. Treat it as fixed.
 
 Caches are disposable. Firestore is the only source of truth.
 
+The Stats snapshot is **memory-only**, keyed by effective uid (`getUid`), with concurrent reads deduplicated. It survives client-side navigation but not a full reload or logout. The screen shows its fetch time. Only the first successful load and explicit **Refresh** read declarations from Firebase; filtering, chart styles/metrics, grouping, comparisons and rankings do not. Failed refreshes keep the last good snapshot and show an error. This deliberately does not auto-refresh after edits on another screen.
+
+`StatsInsights` uses dependency-free SVG charts and the existing normalized declarations. `statsInsights.ts` derives chronological trend points, trailing four-period averages, previous equal-length calendar ranges and top-period rankings. No Firebase write paths or document schemas are changed.
+
 ## Data safety rules
 
 Production Firestore holds the full history and the free plan has no managed backups. Any change must follow these rules:
@@ -99,7 +103,7 @@ Approximate daily or monthly limits; check the Firebase pricing page for current
 
 | Area | Limit | Impact here |
 | --- | --- | --- |
-| Firestore reads | 50K per day | A full all-time recompute reads every declaration (one per day of history). It runs once per week per device or after logout and login. The Stats screen also reads every declaration, once per visit and once per "Refresh" (about 365 reads per visit per year of history). Fine for years of data. |
+| Firestore reads | 50K per day | A full all-time recompute reads every declaration (one per day of history). It runs once per week per device or after logout and login. Stats reads every declaration once per browser session (or after logout/reload) and once per explicit "Refresh"; client-side navigation and chart interactions reuse the snapshot (about 365 reads per fetch per year of history). |
 | Firestore writes | 20K per day | One write per day save. Not a concern. |
 | Firestore storage | 1 GiB | Not a concern. |
 | Backups and PITR | not available | See "Backup" above. |
@@ -119,6 +123,8 @@ When a quota is exceeded, Firestore returns errors until the quota resets (midni
 4. `npm run dev:emulator` runs the app against the emulators (`.env.emulator` switches `firebaseConfig.ts` to them; production builds never connect).
 
 Seeded users (password `test1234`): `tom@test.dev` (120 old-format days), `alias@test.dev` (`theUid` points to Tom), `other@test.dev` (separate data).
+
+Run `npm test` for local trend/ranking calculations and mocked snapshot-cache lifecycle tests. They bundle the actual TypeScript modules using the installed Vite/esbuild toolchain and use Node's built-in test runner; no Firebase connection is needed.
 
 ## Hosting and deployment
 

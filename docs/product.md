@@ -25,7 +25,7 @@ It is not a multi-user product. Registration exists, but the app is intended for
 | `/` | Weeks summary | All-time statistics header, then a list of week cards (newest first), about 6 weeks per page, with a "Get More..." button for older weeks. Clicking a week opens it in the Live View. Guests see a "please log in" message. |
 | `/LiveView` | Live week (current) | Every day of the current week. Each day can be edited (pencil, then save icon) with +/- 0.1 buttons or a 1 to 11 picker per type. A week summary card sits on top. |
 | `/LiveView/:WeekDate` | Live week (any week) | Same as above for the week containing `WeekDate`. Past weeks are editable too. |
-| `/Stats` | Stats (read only) | Loads all your declarations once (a "Refresh" button reloads them) and slices them locally by date range, type and grouping (day, week or month). Shows summary cards, a per-type breakdown, and one row per period with a bar. Guests see a "please log in" message. |
+| `/Stats` | Stats (read only) | Loads a browser-session snapshot of your declarations and slices it locally by date range, type and grouping (day, week or month). Shows summaries, trend charts, a personal leaderboard, type breakdown and a detail table. "Refresh" fetches a fresh snapshot; revisiting Stats reuses it. Guests see a "please log in" message. |
 | `/Login`, `/Register` | Auth | Email and password via Firebase Auth. |
 
 When logged in, the top bar shows links to **Weeks** (`/`), **This week** (`/LiveView`) and **Stats** (`/Stats`), and the user name; tap the name once to reveal "Logout", tap again within 1 second to log out.
@@ -62,6 +62,10 @@ All of the above use the day total over all four types.
 - *Per-type totals* with *share* = type total ÷ total.
 - *Rows*: one per day, week or month in the range, newest first, including empty periods. Each shows per-type totals, total, declared days, and average per calendar day. Periods cut by the range edges only count the days inside the range. The bar is proportional to the largest row total.
 - Totals and averages show 2 decimals, shares 1 decimal; averages divide the rounded total.
+- *Trend*: chronological line or stacked per-type bars, controlled by the same range/type/grouping filters. Toggle total hours or hours per calendar day; use the period slider for exact values. A dashed line marks the range average; the trend line also shows a trailing average of up to four periods (daily averages weighted by their calendar-day counts).
+- *Previous range*: immediately preceding equal-length calendar-day window, using the same selected types. Zero-entry days count as zero. No percentage is shown against a zero baseline. Comparisons before tracking began are marked as having no declarations.
+- *Personal leaderboard*: top 5 or 10 periods within the filtered range, ranked by the chart metric (total hours or hours/calendar day); zero-hour periods excluded, most recent first on ties. Group by Day/Week/Month to rank days/weeks/months. Partial edge periods show their date spans and day counts.
+- All interactions above use the loaded snapshot without additional Firebase queries. Recent edits elsewhere appear after **Refresh**. A full browser reload or logout clears the in-memory snapshot.
 
 ## Non-goals (current)
 

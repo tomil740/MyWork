@@ -19,6 +19,7 @@ import {
   type StatsPreset,
 } from "../domain/util/statsAggregation";
 import UnauthorizedReportsMessage from "./components/UnauthorizedReportsMessage";
+import StatsInsights from "./components/StatsInsights";
 import styles from "./style/StatsView.module.css";
 
 const PRESETS: { value: StatsPreset; label: string }[] = [
@@ -42,7 +43,7 @@ const formatDayKey = (key: string) => format(parseISO(key), "dd/MM/yy");
 export default function StatsView() {
   const authUser = useSelector((state: RootState) => state.auth);
   const uid = getUid(authUser);
-  const { declarations, loading, error, loadAll } = useGetAllDeclarations();
+  const { declarations, loading, error, loadAll, loadedAt } = useGetAllDeclarations();
 
   const [preset, setPreset] = useState<StatsPreset | "custom">("last4Weeks");
   const [customRange, setCustomRange] = useState({ from: "", to: "" });
@@ -106,10 +107,16 @@ export default function StatsView() {
           )}
 
           <div className={styles.header}>
-            <h2 className={styles.title}>Stats</h2>
+            <div>
+              <h2 className={styles.title}>Stats</h2>
+              <p className={styles.snapshotNote}>
+                {loadedAt ? `Browser snapshot · loaded ${format(new Date(loadedAt), "dd MMM, HH:mm")}. ` : ""}
+                Filters, charts and rankings use local data. Refresh to include recent edits.
+              </p>
+            </div>
             <button
               className={styles.button}
-              onClick={() => uid && loadAll(uid)}
+              onClick={() => uid && loadAll(uid, true)}
               disabled={loading}
             >
               Refresh
@@ -236,6 +243,8 @@ export default function StatsView() {
               )}
             </div>
           </section>
+
+          <StatsInsights declarations={declarations} stats={stats} types={types} groupBy={groupBy} />
 
           <section className={styles.panel}>
             {summary.typeTotals.map((typeTotal) => (

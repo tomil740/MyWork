@@ -2,6 +2,8 @@
 import { createSlice, type PayloadAction } from "@reduxjs/toolkit";
 import type { AuthUser } from "../../models/User";
 import { cleanArchiveStat} from "../../../data/local/loadArchiveStat";
+import { statsSnapshotCache } from "../../../data/local/statsSnapshotCache";
+import { getUid } from "../../util/getUid";
 
 // Helper function to load from localStorage
 const loadAuthFromStorage = (): AuthUser | null => {
@@ -21,11 +23,13 @@ const authSlice = createSlice({
   initialState,
   reducers: {
     setAuth(state, action: PayloadAction<AuthUser>) {
+      if (getUid(state) !== getUid(action.payload)) statsSnapshotCache.clear();
       console.log("old state",state)
       localStorage.setItem("authState", JSON.stringify(action.payload));
       return action.payload;
     },
     clearAuth() {
+      statsSnapshotCache.clear();
       localStorage.removeItem("authState");
       cleanArchiveStat();
       return null;
