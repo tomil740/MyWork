@@ -16,7 +16,7 @@ It is not a multi-user product. Registration exists, but the app is intended for
 - Older records only have `general` and `work`; a missing value counts as 0. Old records are never rewritten in bulk.
 - **Day total**: `general + work + learning + evaluation` (for old records this is still `general + work`).
 - **Week**: Sunday to Saturday.
-- **Declared day**: a date that has a saved record in the database (even if both values are 0). Dates that were never saved count as zero but are not "declared".
+- **Declared day**: a date that has a saved record in the database (even if all values are 0). Dates that were never saved count as zero but are not "declared".
 
 ## Screens
 

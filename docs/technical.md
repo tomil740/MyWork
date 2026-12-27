@@ -122,7 +122,7 @@ Seeded users (password `test1234`): `tom@test.dev` (120 old-format days), `alias
 
 ## Hosting and deployment
 
-There is **no `firebase.json` or `.firebaserc` in the repo** and the Firebase CLI is not installed locally, so the deploy setup lives outside the codebase. Things to know when setting it up:
+Pushing the `production` branch deploys the live app automatically; the hosting integration is configured outside this repo. There is **no root `firebase.json` or `.firebaserc`** (`emulator/firebase.json` is for local testing only). Things to know:
 
 - Build with `npm run build`, output goes to `dist/`.
 - This is a client-side routed SPA. Hosting needs a rewrite of `**` to `/index.html`, or deep links like `/LiveView/...` return 404 on refresh.
@@ -137,7 +137,9 @@ Recorded as found; not fixed yet.
 - **Two "Daily Average" definitions.** The weeks list divides by declared days; the Live View summary divides by all days shown, including unsaved ones.
 - **Saving a day with 0/0 creates a document**, which then counts as a declared day in the "average work day".
 - **All-time start date bug.** In `syncStatisticsCore`, the check `archiveDeclarations.length - 1 > 0` means a history of exactly one document falls back to `untilDate` as the start.
-- **Optimistic edit without rollback.** If a save fails, the Live View keeps showing the new value.
+- **Optimistic edit without rollback.** If a save fails, the Live View keeps showing the new value, and it is also written to the `liveweekstate` cache.
+- **Day cards do not re-sync with fresh data.** `DailyPresentation` copies `daily` into local state once. When the Live View first renders from the `liveweekstate` cache and the server data arrives later, a card can keep showing the cached value until the page remounts (the week summary on top is correct).
+- **Two "per week" averages.** The home header's "Average week, total" counts days since the first declaration with a rounded-up partial day; the Stats screen's "Avg / week" counts whole calendar days inclusively. They can differ slightly.
 - **Pagination never ends.** `hasMore` is always `true`; "Get More..." keeps producing empty weeks before the first record.
 - **Open registration.** Anyone with the URL can register; whether they can read other data depends on the (unversioned) security rules.
 - `TopBar` reads Firestore directly, bypassing `data/remote`.

@@ -87,6 +87,30 @@ Baseline numbers from the old code on seeded data (tom@test.dev), which must be 
 | 12 | `/Stats` as guest | Unauthorized message |
 | 13 | `npm run build`, `npm run lint` | Build passes, no new lint errors |
 
+## Verification results (2026-12-27, emulators, seeded data)
+
+All 13 checks passed. Expected Stats values were computed independently in Python from the emulator documents.
+
+| # | Result |
+| --- | --- |
+| 1 | Home header 5.42 / 30.38 and all six week cards identical to baseline, using an old-format `user-archive-stat` cache |
+| 2 | Week 20/12 to 26/12: total 33, average 4.71, per-day values identical; new types show 0 |
+| 3 | Hand-injected old-format `liveweekstate`: renders with no NaN; editing works |
+| 4 | Same document id (no duplicate); `general` 1.2 and `work` 7.8 kept; `learning: 1.5` added; no `evaluation` key; week total 34.5 |
+| 5 | `learning` key removed; document back to its original four keys; week total 33 |
+| 6 | Strict rules: `work` change saved (7.8 to 8.3) |
+| 7 | Strict rules: learning save shows "Update failed"; document `updateTime` unchanged |
+| 8 | All time: 651 / 151 calendar days / 120 declared / 4.31 / 5.42 / 30.18, best day 10 on 15/12; month rows match, including partial Jul and Dec |
+| 9 | Last 4 weeks, Last 7 days by day, work only, and custom 03/11 to 17/11 (general + work, clipped week labels) all match; the last checked type cannot be unchecked |
+| 10 | Alias user sees Tom's data (654.5 after a 3.5 test entry, 121 declared) |
+| 11 | Other user sees only their 14 days (252) |
+| 12 | Guest on `/Stats` sees the unauthorized message; nav hidden |
+| 13 | Build passes; lint 11 errors (same as baseline) |
+
+Also checked: learning 2 and evaluation 1 saved on today flow into the home week card (3.5) and Stats (57.1% / 28.6%); phone width (390px) layout for day cards and Stats.
+
+Found during testing (pre-existing, not changed): day cards can show a stale cached value until remount; see known issues in technical.md.
+
 ## Release
 
 Merge into `production` (auto-deploys) and fast-forward `main`. After deploy, on the live app: check that old weeks look the same, then save one real day with a learning value. If that save fails, the production rules restrict fields, and they need `learning` and `evaluation` allowed. Old-type saves keep working either way.
